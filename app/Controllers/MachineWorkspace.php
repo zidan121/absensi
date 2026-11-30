@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Controllers;
+namespace App\Controllers;
 
-use CodeIgniter\\HTTP\\ResponseInterface;
+use CodeIgniter\HTTP\ResponseInterface;
 
 class MachineWorkspace extends BaseController
 {
@@ -73,8 +73,8 @@ class MachineWorkspace extends BaseController
             $start = trim((string) $this->request->getGet('start_date'));
             $end = trim((string) $this->request->getGet('end_date'));
             $pin = trim((string) $this->request->getGet('pin'));
-            if ($start !== '' && preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $start)) $builder->where('al.scanned_at >=', $start . ' 00:00:00');
-            if ($end !== '' && preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $end)) $builder->where('al.scanned_at <=', $end . ' 23:59:59');
+            if ($start !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) $builder->where('al.scanned_at >=', $start . ' 00:00:00');
+            if ($end !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $end)) $builder->where('al.scanned_at <=', $end . ' 23:59:59');
             if ($pin !== '') $builder->where('al.pin', $pin);
             $rows = $builder->orderBy('al.scanned_at', 'DESC')->limit(2000)->get()->getResultArray();
         }
