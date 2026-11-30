@@ -423,13 +423,27 @@
                 </div>
             </details>
 
-            <details>
-                <summary><i class="bi bi-fingerprint me-2"></i>Mesin SMPIT <span class="badge bg-secondary ms-auto">Segera</span></summary>
-                <div class="nav-sub"><span class="nav-coming-soon">Ruang kerja mesin belum diaktifkan</span></div>
+            <details <?= str_starts_with($currentPath, 'mesin/smpit') ? 'open' : '' ?>>
+                <summary><i class="bi bi-fingerprint me-2"></i>Mesin SMPIT</summary>
+                <div class="nav-sub">
+                    <a class="<?= $currentPath === 'mesin/smpit' ? 'active' : '' ?>" href="/mesin/smpit"><i class="bi bi-speedometer2"></i>Dashboard Mesin</a>
+                    <a class="<?= $currentPath === 'mesin/smpit/scan' ? 'active' : '' ?>" href="/mesin/smpit/scan"><i class="bi bi-fingerprint"></i>Data Scan</a>
+                    <a href="/pegawai"><i class="bi bi-people"></i>Data Pegawai & PIN</a>
+                    <a href="/impor"><i class="bi bi-cloud-arrow-up"></i>Impor Data TXT</a>
+                    <a href="/rekap"><i class="bi bi-calendar2-check"></i>Rekap Kehadiran</a>
+                    <a href="/backup"><i class="bi bi-database"></i>Backup & Pemulihan</a>
+                </div>
             </details>
-            <details>
-                <summary><i class="bi bi-fingerprint me-2"></i>Mesin RAIT & KBIT <span class="badge bg-secondary ms-auto">Segera</span></summary>
-                <div class="nav-sub"><span class="nav-coming-soon">Ruang kerja mesin belum diaktifkan</span></div>
+            <details <?= str_starts_with($currentPath, 'mesin/rait-kbit') ? 'open' : '' ?>>
+                <summary><i class="bi bi-fingerprint me-2"></i>Mesin RAIT & KBIT</summary>
+                <div class="nav-sub">
+                    <a class="<?= $currentPath === 'mesin/rait-kbit' ? 'active' : '' ?>" href="/mesin/rait-kbit"><i class="bi bi-speedometer2"></i>Dashboard Mesin</a>
+                    <a class="<?= $currentPath === 'mesin/rait-kbit/scan' ? 'active' : '' ?>" href="/mesin/rait-kbit/scan"><i class="bi bi-fingerprint"></i>Data Scan</a>
+                    <a href="/pegawai"><i class="bi bi-people"></i>Data Pegawai & PIN</a>
+                    <a href="/impor"><i class="bi bi-cloud-arrow-up"></i>Impor Data TXT</a>
+                    <a href="/rekap"><i class="bi bi-calendar2-check"></i>Rekap Kehadiran</a>
+                    <a href="/backup"><i class="bi bi-database"></i>Backup & Pemulihan</a>
+                </div>
             </details>
 
             <div class="nav-caption">Kehadiran</div>
