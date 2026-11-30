@@ -25,7 +25,8 @@ class MachineWorkspace extends BaseController
             ->groupStart()
                 ->whereIn('unit_scope', $config['units'])
                 ->orWhere('unit_scope', $config['scope'])
-                ->orLike('unit_scope', $config['scope'])
+                ->orLike('unit_scope', 'RAIT')
+                ->orLike('unit_scope', 'KBIT')
             ->groupEnd()
             ->orderBy('device_name', 'ASC')->get()->getResultArray();
         $deviceIds = array_map('intval', array_column($devices, 'id'));
