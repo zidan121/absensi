@@ -89,7 +89,11 @@ $routes->group('impor', ['filter' => 'auth'], static function ($routes) {
     $routes->get('preview', 'Imports::showPreview');
     $routes->post('proses', 'Imports::process');
 });
-$routes->group('mesin', ['filter' => 'auth'], static function ($routes) {\n    $routes->get('(:segment)', 'MachineWorkspace::index/$1');\n    $routes->get('(:segment)/scan', 'MachineWorkspace::scans/$1');\n});\n$routes->group('sdit', ['filter' => 'auth'], static function ($routes) {
+$routes->group('mesin', ['filter' => 'auth'], static function ($routes) {
+    $routes->get('(:segment)', 'MachineWorkspace::index/$1');
+    $routes->get('(:segment)/scan', 'MachineWorkspace::scans/$1');
+});
+$routes->group('sdit', ['filter' => 'auth'], static function ($routes) {
     $routes->get('/', 'Sdit::index');
     $routes->get('impor', 'Sdit::imports');
     $routes->get('backup', 'SditBackup::index');
