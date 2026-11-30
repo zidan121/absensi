@@ -33,6 +33,13 @@
         .sidebar nav details .nav-sub{padding:1px 0 4px 7px}
         .sidebar nav details .nav-sub a{padding:8px 10px;margin:2px 0;font-size:11px}
         .sidebar nav details .nav-sub a i{font-size:15px}
+        .sidebar nav details>summary>i{width:17px;font-size:15px;color:#9fc4f2}
+        .sidebar nav details .nav-sub a{display:flex;align-items:center}
+        .sidebar nav details .nav-sub .nav-coming-soon{display:block;padding:7px 10px;color:#91a8c7;font-size:10px;font-style:italic}
+        .sidebar nav details summary .badge{font-size:8px;padding:4px 6px;letter-spacing:0;text-transform:none}
+        .sidebar nav details[open]>summary{color:#fff}
+        @media(max-width:767.98px){.sidebar nav{display:block;overflow:visible}.sidebar nav details .nav-sub{min-width:0}}
+
         .sidebar nav .nav-main{margin-bottom:5px}
         .sidebar nav .nav-main a{padding:9px 11px}
         .sidebar{padding:17px 13px}
@@ -394,46 +401,67 @@
                 <a class="<?= $currentPath === '' ? 'active' : '' ?>" href="/"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
             </div>
 
-            <div class="nav-caption">Operasional</div>
-            <details <?= (str_starts_with($currentPath, 'pegawai') || str_starts_with($currentPath, 'rekap')) ? 'open' : '' ?>>
-                <summary>Data & Kehadiran</summary>
+            <div class="nav-caption">Manajemen Umum</div>
+            <details <?= (str_starts_with($currentPath, 'pegawai') || str_starts_with($currentPath, 'unit')) ? 'open' : '' ?>>
+                <summary>Data Master</summary>
                 <div class="nav-sub">
                     <a class="<?= str_starts_with($currentPath, 'pegawai') ? 'active' : '' ?>" href="/pegawai"><i class="bi bi-people-fill"></i>Data Pegawai</a>
-                    <a class="<?= str_starts_with($currentPath, 'rekap') ? 'active' : '' ?>" href="/rekap"><i class="bi bi-calendar2-check-fill"></i>Rekap Absensi</a>
                 </div>
             </details>
 
-            <div class="nav-caption">Impor Fingerprint</div>
-            <details <?= (str_starts_with($currentPath, 'impor') || str_starts_with($currentPath, 'sdit')) ? 'open' : '' ?>>
-                <summary>Pengolahan Data</summary>
+            <div class="nav-caption">Mesin Fingerprint</div>
+            <details <?= str_starts_with($currentPath, 'sdit') ? 'open' : '' ?>>
+                <summary><i class="bi bi-fingerprint me-2"></i>Mesin SDIT</summary>
                 <div class="nav-sub">
-                    <a class="<?= str_starts_with($currentPath, 'impor') && !str_starts_with($currentPath, 'impor-backup') ? 'active' : '' ?>" href="/impor"><i class="bi bi-file-earmark-arrow-up-fill"></i>Impor Log TXT</a>
-                    <a class="<?= str_starts_with($currentPath, 'impor-backup') ? 'active' : '' ?>" href="/impor-backup"><i class="bi bi-database-fill-up"></i>Impor Backup SQL</a>
-                    <a class="<?= str_starts_with($currentPath, 'sdit') ? 'active' : '' ?>" href="/sdit"><i class="bi bi-building"></i>Modul SDIT (BIN)</a>
+                    <a class="<?= $currentPath === 'sdit' ? 'active' : '' ?>" href="/sdit"><i class="bi bi-speedometer2"></i>Dashboard Mesin</a>
+                    <a class="<?= $currentPath === 'sdit/pegawai' ? 'active' : '' ?>" href="/sdit/pegawai"><i class="bi bi-people"></i>Data Pegawai</a>
+                    <a class="<?= $currentPath === 'sdit/scan' ? 'active' : '' ?>" href="/sdit/scan"><i class="bi bi-fingerprint"></i>Data Scan</a>
+                    <a class="<?= $currentPath === 'sdit/pemetaan-pin' ? 'active' : '' ?>" href="/sdit/pemetaan-pin"><i class="bi bi-person-vcard"></i>Pemetaan PIN</a>
+                    <a class="<?= $currentPath === 'sdit/impor' ? 'active' : '' ?>" href="/sdit/impor"><i class="bi bi-cloud-arrow-up"></i>Impor Data</a>
+                    <a class="<?= $currentPath === 'sdit/pemeriksaan-waktu' ? 'active' : '' ?>" href="/sdit/pemeriksaan-waktu"><i class="bi bi-clock-history"></i>Pemeriksaan Waktu</a>
+                    <a class="<?= str_starts_with($currentPath, 'sdit/backup') ? 'active' : '' ?>" href="/sdit/backup"><i class="bi bi-database"></i>Backup & Restore</a>
+                </div>
+            </details>
+
+            <details>
+                <summary><i class="bi bi-fingerprint me-2"></i>Mesin SMPIT <span class="badge bg-secondary ms-auto">Segera</span></summary>
+                <div class="nav-sub"><span class="nav-coming-soon">Ruang kerja mesin belum diaktifkan</span></div>
+            </details>
+            <details>
+                <summary><i class="bi bi-fingerprint me-2"></i>Mesin RAIT & KBIT <span class="badge bg-secondary ms-auto">Segera</span></summary>
+                <div class="nav-sub"><span class="nav-coming-soon">Ruang kerja mesin belum diaktifkan</span></div>
+            </details>
+
+            <div class="nav-caption">Kehadiran</div>
+            <details <?= str_starts_with($currentPath, 'rekap') ? 'open' : '' ?>>
+                <summary>Rekap Semua Unit</summary>
+                <div class="nav-sub">
+                    <a class="<?= str_starts_with($currentPath, 'rekap') ? 'active' : '' ?>" href="/rekap"><i class="bi bi-calendar2-check-fill"></i>Rekap Absensi</a>
+                    <a class="<?= str_starts_with($currentPath, 'pengaturan-urutan-pegawai') ? 'active' : '' ?>" href="/pengaturan-urutan-pegawai"><i class="bi bi-list-ol"></i>Urutan Rekap Pegawai</a>
                 </div>
             </details>
 
             <div class="nav-caption">Pengaturan</div>
-            <details <?= (str_starts_with($currentPath, 'pengaturan-absensi') || str_starts_with($currentPath, 'pengaturan-urutan-pegawai') || str_starts_with($currentPath, 'kalender-kerja') || str_starts_with($currentPath, 'jadwal-hari-kerja')) ? 'open' : '' ?>>
+            <details <?= (str_starts_with($currentPath, 'pengaturan-absensi') || str_starts_with($currentPath, 'kalender-kerja') || str_starts_with($currentPath, 'jadwal-hari-kerja')) ? 'open' : '' ?>>
                 <summary>Aturan Kehadiran</summary>
                 <div class="nav-sub">
                     <a class="<?= str_starts_with($currentPath, 'pengaturan-absensi') ? 'active' : '' ?>" href="/pengaturan-absensi"><i class="bi bi-sliders"></i>Pengaturan Absensi</a>
                     <a class="<?= str_starts_with($currentPath, 'jadwal-hari-kerja') ? 'active' : '' ?>" href="/jadwal-hari-kerja"><i class="bi bi-calendar-week-fill"></i>Jadwal Hari Kerja</a>
                     <a class="<?= str_starts_with($currentPath, 'kalender-kerja') ? 'active' : '' ?>" href="/kalender-kerja"><i class="bi bi-calendar-event-fill"></i>Kalender Kerja</a>
-                    <a class="<?= str_starts_with($currentPath, 'pengaturan-urutan-pegawai') ? 'active' : '' ?>" href="/pengaturan-urutan-pegawai"><i class="bi bi-list-ol"></i>Urutan Rekap Pegawai</a>
                 </div>
             </details>
 
-            <div class="nav-caption">Administrasi</div>
-            <details <?= (str_starts_with($currentPath, 'akun') || str_starts_with($currentPath, 'backup')) ? 'open' : '' ?>>
-                <summary>Akun & Sistem</summary>
+            <div class="nav-caption">Sistem</div>
+            <details <?= (str_starts_with($currentPath, 'akun') || str_starts_with($currentPath, 'backup') || str_starts_with($currentPath, 'impor')) ? 'open' : '' ?>>
+                <summary>Administrasi Sistem</summary>
                 <div class="nav-sub">
-                    <a class="<?= str_starts_with($currentPath, 'akun') ? 'active' : '' ?>" href="/akun"><i class="bi bi-person-gear"></i>Pengaturan Akun</a>
+                    <a class="<?= str_starts_with($currentPath, 'impor') && !str_starts_with($currentPath, 'impor-backup') ? 'active' : '' ?>" href="/impor"><i class="bi bi-file-earmark-arrow-up-fill"></i>Impor Log Umum</a>
+                    <a class="<?= str_starts_with($currentPath, 'impor-backup') ? 'active' : '' ?>" href="/impor-backup"><i class="bi bi-database-fill-up"></i>Impor Backup Fingerspot</a>
                     <a class="<?= str_starts_with($currentPath, 'backup') ? 'active' : '' ?>" href="/backup"><i class="bi bi-database-fill-down"></i>Backup & Pemulihan</a>
+                    <a class="<?= str_starts_with($currentPath, 'akun') ? 'active' : '' ?>" href="/akun"><i class="bi bi-person-gear"></i>Pengaturan Akun</a>
                 </div>
             </details>
-        </nav>
-        <div class="sidebar-bottom"><a href="/logout"><i class="bi bi-box-arrow-left"></i>Keluar dari aplikasi</a></div>
+        </nav>        <div class="sidebar-bottom"><a href="/logout"><i class="bi bi-box-arrow-left"></i>Keluar dari aplikasi</a></div>
     </aside>
     <div class="main-area">
         <header class="topbar"><div><div class="topbar-label">YAYASAN BINA INSANI GROBOGAN</div><div class="topbar-title"><?= esc($title ?? 'Sistem Manajemen Absensi') ?></div></div><div class="admin-chip"><div class="admin-avatar"><i class="bi bi-person-fill"></i></div><span><?= esc(session()->get('full_name') ?? session()->get('username') ?? 'Administrator') ?></span></div></header>
