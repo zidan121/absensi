@@ -11,6 +11,29 @@
     </div>
     <?php endforeach ?>
 </div>
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div><h5 class="mb-1">Filter Tanggal Scan</h5><div class="small text-secondary">Pilih rentang tanggal. Hanya scan valid dalam rentang ini yang akan disimpan.</div></div>
+            <span class="badge text-bg-primary"><?= number_format($preview["valid"]) ?> scan terpilih</span>
+        </div>
+        <form method="get" action="/sdit/impor/preview" class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label">Tanggal mulai</label>
+                <input class="form-control" type="date" name="start_date" value="<?= esc($filterStart ?? "") ?>">
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label">Tanggal selesai</label>
+                <input class="form-control" type="date" name="end_date" value="<?= esc($filterEnd ?? "") ?>" min="<?= esc($filterStart ?? "") ?>">
+            </div>
+            <div class="col-sm-4 d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Terapkan Filter</button>
+                <a class="btn btn-outline-secondary" href="/sdit/impor/preview">Reset</a>
+            </div>
+        </form>
+        <div class="small text-secondary mt-2">Total scan valid dari file: <?= number_format($sourceValidCount ?? $preview["valid"]) ?>. Scan valid setelah filter: <?= number_format($preview["valid"]) ?>.</div>
+    </div>
+</div>
 <div class="alert alert-warning">
     <strong>Perhatian:</strong> Record bertanggal 1 Januari 2017 tetap memakai waktu asli. Data tersebut hanya ditampilkan untuk pemeriksaan, tidak dimasukkan ke daftar waktu valid, dan tidak dikoreksi otomatis.
 </div>
@@ -44,8 +67,8 @@
     </div>
 </div>
 <div class="card"><div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-    <div><strong>Simpan hasil impor ke database khusus SDIT?</strong><div class="small text-secondary">Scan valid dan waktu tidak valid akan disimpan terpisah. PIN dan riwayat unit lain tidak disentuh.</div></div>
-    <form method="post" action="/sdit/impor/proses-bin" onsubmit="return confirm('Simpan seluruh hasil impor BIN ini ke database SDIT?')">
+    <div><strong>Simpan hasil filter ke database khusus SDIT?</strong><div class="small text-secondary"><?= number_format($preview["valid"]) ?> scan valid sesuai tanggal akan disimpan. Record waktu tidak valid tetap disimpan terpisah untuk pemeriksaan karena tanggalnya tidak dapat difilter.</div></div>
+    <form method="post" action="/sdit/impor/proses-bin" onsubmit="return confirm('Simpan scan valid sesuai filter tanggal ke database SDIT? Record waktu tidak valid tetap disimpan untuk pemeriksaan.')">
         <?= csrf_field() ?>
         <button class="btn btn-success"><i class="bi bi-database-check me-2"></i>Simpan ke Database SDIT</button>
     </form>
