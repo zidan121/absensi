@@ -667,7 +667,9 @@ class Sdit extends BaseController
                 }
                 $schedule = $individual ?? ($weeklyMap[$weekday] ?? null);
                 $isHoliday = ($calendar['day_type'] ?? '') === 'holiday';
-                $isWorkday = $calendar !== null ? !$isHoliday : (bool)($schedule['is_workday'] ?? ($weekday <= 5));
+                $isWorkday = $calendar !== null && in_array($calendar['day_type'], ['holiday','workday'], true)
+                    ? !$isHoliday
+                    : (bool)($schedule['is_workday'] ?? ($weekday <= 5));
                 // Date-specific calendar hours override weekly and employee defaults.
                 $dateScheduleApplies = $individual === null && !empty($calendar['start_time']);
                 $startTime = $dateScheduleApplies ? $calendar['start_time'] : ($schedule['start_time'] ?? null);
@@ -1228,7 +1230,7 @@ class Sdit extends BaseController
             if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m)) return false;
             return checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
         };
-        if (!$validDate($date) || !$validDate($endDate) || $endDate < $date || (strtotime($endDate) - strtotime($date)) > 366 * 86400 || !in_array($type,['holiday','workday'],true)) {
+        if (!$validDate($date) || !$validDate($endDate) || $endDate < $date || (strtotime($endDate) - strtotime($date)) > 366 * 86400 || !in_array($type,['holiday','workday','weekly'],true)) {
             return redirect()->to('/sdit/kalender')->with('error','Rentang tanggal atau jenis hari tidak valid. Maksimal rentang 1 tahun.');
         }
 
@@ -1243,7 +1245,7 @@ class Sdit extends BaseController
             return redirect()->to('/sdit/kalender')->with('error','Jam masuk, jam pulang, atau toleransi tidak valid.');
         }
         $db = db_connect();
-        $allowAfternoon = $type === 'workday' && $this->request->getPost('allow_afternoon_entry') ? 1 : 0;
+        $allowAfternoon = $type !== 'holiday' && $this->request->getPost('allow_afternoon_entry') ? 1 : 0;
         $now = date('Y-m-d H:i:s');
         $db->transBegin();
         try {
