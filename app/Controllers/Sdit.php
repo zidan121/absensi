@@ -80,14 +80,14 @@ class Sdit extends BaseController
         }
         $startDate = trim((string) $this->request->getGet('start_date'));
         $endDate = trim((string) $this->request->getGet('end_date'));
-        foreach (['startDate' => &$startDate, 'endDate' => &$endDate] as &$dateValue) {
-            if ($dateValue !== '' && ! preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $dateValue)) $dateValue = '';
-            if ($dateValue !== '') {
-                [$year, $month, $day] = array_map('intval', explode('-', $dateValue));
-                if (! checkdate($month, $day, $year)) $dateValue = '';
-            }
+        $isValidDate = static function (string $value): bool {
+            if ($value === '') return true;
+            if (! preg_match('/^(\\d{4})-(\\d{2})-(\\d{2})$/', $value, $matches)) return false;
+            return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1]);
+        };
+        if (! $isValidDate($startDate) || ! $isValidDate($endDate)) {
+            return redirect()->to('/sdit/impor/preview')->with('error', 'Format tanggal filter tidak valid.');
         }
-        unset($dateValue);
         if ($startDate !== '' && $endDate !== '' && $endDate < $startDate) {
             return redirect()->to('/sdit/impor/preview')->with('error', 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
         }
