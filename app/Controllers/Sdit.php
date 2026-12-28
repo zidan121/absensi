@@ -668,8 +668,11 @@ class Sdit extends BaseController
                 $schedule = $individual ?? ($weeklyMap[$weekday] ?? null);
                 $isHoliday = ($calendar['day_type'] ?? '') === 'holiday';
                 $isWorkday = $calendar !== null ? !$isHoliday : (bool)($schedule['is_workday'] ?? ($weekday <= 5));
-                $startTime = $schedule['start_time'] ?? null;
-                $lateAfter = $schedule['late_after_minutes'] ?? null;
+                // Date-specific calendar hours override weekly and employee defaults.
+                $startTime = !empty($calendar['start_time']) ? $calendar['start_time'] : ($schedule['start_time'] ?? null);
+                $lateAfter = isset($calendar['late_after_minutes']) && $calendar['late_after_minutes'] !== ''
+                    ? (int)$calendar['late_after_minutes']
+                    : ($schedule['late_after_minutes'] ?? null);
                 $late = false;
                 $cutoff = '';
                 if ($isHoliday) $status = 'Hari Libur (ada scan)';
@@ -1217,29 +1220,62 @@ class Sdit extends BaseController
     public function saveCalendar()
     {
         $date = (string)$this->request->getPost('work_date');
+        $endDate = trim((string)$this->request->getPost('end_date'));
+        if ($endDate === '') $endDate = $date;
         $type = (string)$this->request->getPost('day_type');
-        $parts = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $matches) ? $matches : null;
-        $validDate = $parts && checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]);
-        if (!$validDate || !in_array($type,['holiday','workday'],true)) {
-            return redirect()->to('/sdit/kalender')->with('error','Tanggal atau jenis hari tidak valid.');
+        $validDate = static function (string $value): bool {
+            if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m)) return false;
+            return checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        };
+        if (!$validDate($date) || !$validDate($endDate) || $endDate < $date || (strtotime($endDate) - strtotime($date)) > 366 * 86400 || !in_array($type,['holiday','workday'],true)) {
+            return redirect()->to('/sdit/kalender')->with('error','Rentang tanggal atau jenis hari tidak valid. Maksimal rentang 1 tahun.');
         }
 
+        $startTime = trim((string)$this->request->getPost('start_time'));
+        $endTime = trim((string)$this->request->getPost('end_time'));
+        $late = $this->request->getPost('late_after_minutes');
+        $hasHours = $startTime !== '' || $endTime !== '' || ($late !== null && $late !== '');
+        if ($hasHours && (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $startTime)
+            || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $endTime)
+            || $startTime >= $endTime || filter_var($late, FILTER_VALIDATE_INT) === false
+            || (int)$late < 0 || (int)$late > 240)) {
+            return redirect()->to('/sdit/kalender')->with('error','Jam masuk, jam pulang, atau toleransi tidak valid.');
+        }
         $db = db_connect();
         $allowAfternoon = $type === 'workday' && $this->request->getPost('allow_afternoon_entry') ? 1 : 0;
-        $payload = [
-            'work_date'=>$date,
-            'day_type'=>$type,
-            'description'=>trim((string)$this->request->getPost('description')) ?: null,
-            'allow_afternoon_entry'=>$allowAfternoon,
-            'updated_at'=>date('Y-m-d H:i:s')
-        ];
-        $exists=$db->table('sdit_work_calendar')->where('work_date',$date)->get()->getRowArray();
-        if($exists) $db->table('sdit_work_calendar')->where('id',$exists['id'])->update($payload);
-        else {
-            $payload['created_at']=date('Y-m-d H:i:s');
-            $db->table('sdit_work_calendar')->insert($payload);
+        $now = date('Y-m-d H:i:s');
+        $db->transBegin();
+        try {
+            $cursor = new \DateTimeImmutable($date);
+            $last = new \DateTimeImmutable($endDate);
+            while ($cursor <= $last) {
+                $currentDate = $cursor->format('Y-m-d');
+                $payload = [
+                    'work_date'=>$currentDate,
+                    'day_type'=>$type,
+                    'description'=>trim((string)$this->request->getPost('description')) ?: null,
+                    'allow_afternoon_entry'=>$allowAfternoon,
+                    'start_time'=>$hasHours ? $startTime . ':00' : null,
+                    'end_time'=>$hasHours ? $endTime . ':00' : null,
+                    'late_after_minutes'=>$hasHours ? (int)$late : null,
+                    'updated_at'=>$now
+                ];
+                $exists=$db->table('sdit_work_calendar')->where('work_date',$currentDate)->get()->getRowArray();
+                if($exists) $db->table('sdit_work_calendar')->where('id',$exists['id'])->update($payload);
+                else {
+                    $payload['created_at']=$now;
+                    $db->table('sdit_work_calendar')->insert($payload);
+                }
+                $cursor = $cursor->modify('+1 day');
+            }
+            if ($db->transStatus() === false) throw new \RuntimeException('Gagal menyimpan pengecualian kalender.');
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'SDIT calendar save failed: ' . $e->getMessage());
+            return redirect()->to('/sdit/kalender')->with('error', $e->getMessage());
         }
-        return redirect()->to('/sdit/kalender?bulan='.substr($date,0,7))->with('success','Kalender kerja SDIT berhasil disimpan.');
+        return redirect()->to('/sdit/kalender?bulan='.substr($date,7,0).substr($date,0,7))->with('success','Pengaturan tanggal SDIT berhasil disimpan untuk '.$date.' sampai '.$endDate.'.');
     }
 
     public function deleteCalendar(int $id)
