@@ -37,6 +37,7 @@ $formLate = $editRow['late_after_minutes'] ?? '';
         <div class="col-md-2">
             <label class="form-label">Jenis hari</label>
             <select class="form-select" name="day_type" required>
+                <option value="weekly" <?= $formType==='weekly'?'selected':'' ?>>Ikuti jadwal mingguan</option>
                 <option value="holiday" <?= $formType==='holiday'?'selected':'' ?>>Hari libur</option>
                 <option value="workday" <?= $formType==='workday'?'selected':'' ?>>Hari kerja</option>
             </select>
@@ -67,7 +68,7 @@ $formLate = $editRow['late_after_minutes'] ?? '';
             <button class="btn btn-primary w-100"><?= $editRow ? 'Simpan Perubahan' : 'Simpan' ?></button>
         </div>
     </form>
-    <div class="small text-secondary mt-2">Isi jam khusus jika jam masuk/pulang berbeda dari jadwal mingguan. Kosongkan jam untuk mengikuti jadwal mingguan. Rentang tanggal menerapkan aturan ke setiap tanggal, termasuk Sabtu/Minggu jika dipilih sebagai Hari Kerja.</div>
+    <div class="small text-secondary mt-2">Isi jam khusus jika jam masuk/pulang berbeda dari jadwal mingguan. Kosongkan jam untuk mengikuti jadwal mingguan. Pilih 'Ikuti jadwal mingguan' jika hanya mengubah jam pada rentang tanggal tanpa mengubah hari kerja/libur. Pilih 'Hari Kerja' untuk menjadikan tanggal tertentu (misalnya Sabtu) sebagai hari masuk.</div>
 </div>
 
 <form method="get" class="d-flex gap-2 align-items-end mb-3">
