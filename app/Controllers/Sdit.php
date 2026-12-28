@@ -669,8 +669,9 @@ class Sdit extends BaseController
                 $isHoliday = ($calendar['day_type'] ?? '') === 'holiday';
                 $isWorkday = $calendar !== null ? !$isHoliday : (bool)($schedule['is_workday'] ?? ($weekday <= 5));
                 // Date-specific calendar hours override weekly and employee defaults.
-                $startTime = !empty($calendar['start_time']) ? $calendar['start_time'] : ($schedule['start_time'] ?? null);
-                $lateAfter = isset($calendar['late_after_minutes']) && $calendar['late_after_minutes'] !== ''
+                $dateScheduleApplies = $individual === null && !empty($calendar['start_time']);
+                $startTime = $dateScheduleApplies ? $calendar['start_time'] : ($schedule['start_time'] ?? null);
+                $lateAfter = $dateScheduleApplies && isset($calendar['late_after_minutes'])
                     ? (int)$calendar['late_after_minutes']
                     : ($schedule['late_after_minutes'] ?? null);
                 $late = false;
@@ -1275,7 +1276,7 @@ class Sdit extends BaseController
             log_message('error', 'SDIT calendar save failed: ' . $e->getMessage());
             return redirect()->to('/sdit/kalender')->with('error', $e->getMessage());
         }
-        return redirect()->to('/sdit/kalender?bulan='.substr($date,7,0).substr($date,0,7))->with('success','Pengaturan tanggal SDIT berhasil disimpan untuk '.$date.' sampai '.$endDate.'.');
+        return redirect()->to('/sdit/kalender?bulan='.substr($date,0,7))->with('success','Pengaturan tanggal SDIT berhasil disimpan untuk '.$date.' sampai '.$endDate.'.');
     }
 
     public function deleteCalendar(int $id)
