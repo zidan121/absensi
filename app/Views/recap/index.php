@@ -9,10 +9,18 @@ foreach ($data['rows'] as $row) {
     $maxScans = max($maxScans, count($row['scans'] ?? []));
 }
 ?>
+<style>
+/* Keep the unit selector above the informational alert and following content. */
+.recap-filter-card{position:relative;z-index:2;overflow:visible}
+.recap-filter-card .dropdown{position:relative}
+.recap-filter-card .dropdown-menu{z-index:1080;max-height:280px;overflow-y:auto}
+.recap-filter-card.dropdown-open{z-index:1080}
+.recap-filter-card~.alert{position:relative;z-index:1}
+</style>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div><h2 class="mb-1">Rekap Absensi</h2><p class="text-secondary mb-0">Rekap berdasarkan identitas mesin fingerprint + PIN.</p></div>
 </div>
-<form class="card p-3 mb-3" method="get" action="/rekap">
+<form class="card p-3 mb-3 recap-filter-card" method="get" action="/rekap">
     <input type="hidden" name="show" value="1">
     <div class="row g-2 align-items-end">
         <div class="col-sm-3"><label class="form-label">Tanggal Mulai</label><input class="form-control" type="date" name="start_date" value="<?= esc($startDate) ?>" required></div>
@@ -113,5 +121,9 @@ foreach ($data['rows'] as $row) {
 <?php endif ?>
 <script>
 document.getElementById('clearUnits')?.addEventListener('click', () => document.querySelectorAll('.unit-choice').forEach(input => input.checked = false));
+document.querySelectorAll('.recap-filter-card .dropdown').forEach(dropdown => {
+    dropdown.addEventListener('show.bs.dropdown', () => dropdown.closest('.recap-filter-card')?.classList.add('dropdown-open'));
+    dropdown.addEventListener('hidden.bs.dropdown', () => dropdown.closest('.recap-filter-card')?.classList.remove('dropdown-open'));
+});
 </script>
 <?= $this->endSection() ?>
