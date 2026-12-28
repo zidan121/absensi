@@ -65,12 +65,7 @@ class Sdit extends BaseController
                 'duplicate_records' => $result['duplicate_records'],
             ]);
 
-            return view('sdit/preview', [
-                'title' => 'Pratinjau BIN SDIT',
-                'preview' => $result,
-                'originalName' => $file->getClientName(),
-                'fileSize' => strlen($raw),
-            ]);
+            return $this->renderBinPreview(session()->get('sdit_bin_preview'), '', '');
         } catch (\Throwable $e) {
             log_message('error', 'SDIT BIN preview failed: ' . $e->getMessage());
             return redirect()->to('/sdit/impor')->with('error', 'File BIN gagal dibaca: ' . $e->getMessage());
@@ -83,20 +78,53 @@ class Sdit extends BaseController
         if (! $saved) {
             return redirect()->to('/sdit/impor')->with('error', 'Pratinjau sudah tidak tersedia. Silakan unggah ulang file BIN.');
         }
+        $startDate = trim((string) $this->request->getGet('start_date'));
+        $endDate = trim((string) $this->request->getGet('end_date'));
+        foreach (['startDate' => &$startDate, 'endDate' => &$endDate] as &$dateValue) {
+            if ($dateValue !== '' && ! preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $dateValue)) $dateValue = '';
+            if ($dateValue !== '') {
+                [$year, $month, $day] = array_map('intval', explode('-', $dateValue));
+                if (! checkdate($month, $day, $year)) $dateValue = '';
+            }
+        }
+        unset($dateValue);
+        if ($startDate !== '' && $endDate !== '' && $endDate < $startDate) {
+            return redirect()->to('/sdit/impor/preview')->with('error', 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+        }
+        $saved['filter_start'] = $startDate;
+        $saved['filter_end'] = $endDate;
+        session()->set('sdit_bin_preview', $saved);
+        return $this->renderBinPreview($saved, $startDate, $endDate);
+    }
+
+    private function renderBinPreview(array $saved, string $startDate, string $endDate)
+    {
+        $records = array_values(array_filter($saved['records'], static function (array $record) use ($startDate, $endDate): bool {
+            $date = substr((string) ($record['scanned_at'] ?? ''), 0, 10);
+            if ($startDate !== '' && $date < $startDate) return false;
+            if ($endDate !== '' && $date > $endDate) return false;
+            return true;
+        }));
+        $pins = [];
+        foreach ($records as $record) $pins[(string) $record['pin']] = true;
+        $preview = [
+            'total' => $saved['summary']['total'],
+            'valid' => count($records),
+            'invalid' => $saved['summary']['invalid'],
+            'unique_pins' => count($pins),
+            'duplicates' => $saved['summary']['duplicates'],
+            'records' => $records,
+            'invalid_records' => $saved['invalid_records'],
+            'duplicate_records' => $saved['duplicate_records'],
+        ];
         return view('sdit/preview', [
             'title' => 'Pratinjau BIN SDIT',
-            'preview' => [
-                'total' => $saved['summary']['total'],
-                'valid' => $saved['summary']['valid'],
-                'invalid' => $saved['summary']['invalid'],
-                'unique_pins' => $saved['summary']['unique_pins'],
-                'duplicates' => $saved['summary']['duplicates'],
-                'records' => $saved['records'],
-                'invalid_records' => $saved['invalid_records'],
-                'duplicate_records' => $saved['duplicate_records'],
-            ],
+            'preview' => $preview,
             'originalName' => $saved['original_name'],
             'fileSize' => $saved['size'],
+            'filterStart' => $startDate,
+            'filterEnd' => $endDate,
+            'sourceValidCount' => $saved['summary']['valid'],
         ]);
     }
 
@@ -144,7 +172,14 @@ class Sdit extends BaseController
 
             $seen = [];
             $validRows = [];
+            $filterStart = (string) ($saved['filter_start'] ?? '');
+            $filterEnd = (string) ($saved['filter_end'] ?? '');
             foreach ($parsed['records'] as $record) {
+                $scanDate = substr((string) $record['scanned_at'], 0, 10);
+                if (($filterStart !== '' && $scanDate < $filterStart)
+                    || ($filterEnd !== '' && $scanDate > $filterEnd)) {
+                    continue;
+                }
                 $key = $record['pin'] . '|' . $record['scanned_at'];
                 if (isset($seen[$key])) {
                     continue;
