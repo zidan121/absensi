@@ -833,14 +833,23 @@ class Sdit extends BaseController
                     $rule = $candidate;
                 }
             }
+            $hasIndividualRule = $rule !== null;
             $rule = $rule ?? ($weeklyMap[$weekday] ?? null);
-            $holiday = ($calendar['day_type'] ?? '') === 'holiday';
-            $workday = $calendar !== null ? !$holiday : (bool) ($rule['is_workday'] ?? ($weekday <= 5));
+            $dayType = $calendar['day_type'] ?? 'weekly';
+            $holiday = $dayType === 'holiday';
+            $workday = in_array($dayType, ['holiday', 'workday'], true)
+                ? !$holiday
+                : (bool) ($rule['is_workday'] ?? ($weekday <= 5));
             if ($holiday) return ['Hari Libur (ada scan)', false, false];
             if (!$workday) return ['Libur Mingguan (ada scan)', false, false];
             if (!empty($calendar['allow_afternoon_entry'])) return ['Izin Masuk Siang', true, false];
-            if (!$rule || empty($rule['start_time'])) return ['Jadwal Belum Diatur', true, false];
-            $cutoff = date('H:i:s', strtotime($rule['start_time'] . ' +' . (int) ($rule['late_after_minutes'] ?? 0) . ' minutes'));
+            $dateHoursApply = !$hasIndividualRule && !empty($calendar['start_time']);
+            $startTime = $dateHoursApply ? $calendar['start_time'] : ($rule['start_time'] ?? null);
+            $lateAfter = $dateHoursApply && isset($calendar['late_after_minutes'])
+                ? (int) $calendar['late_after_minutes']
+                : ($rule['late_after_minutes'] ?? 0);
+            if (!$startTime) return ['Jadwal Belum Diatur', true, false];
+            $cutoff = date('H:i:s', strtotime($startTime . ' +' . (int) $lateAfter . ' minutes'));
             $late = substr($scans[0], 0, 8) > $cutoff;
             return [$late ? 'Terlambat' : 'Tepat Waktu', true, $late];
         };
