@@ -172,8 +172,34 @@ class Sdit extends BaseController
 
             $seen = [];
             $validRows = [];
+            $duplicateCount = 0;
             $filterStart = (string) ($saved['filter_start'] ?? '');
             $filterEnd = (string) ($saved['filter_end'] ?? '');
+
+            // Load existing scan identities so re-importing overlapping date ranges
+            // does not violate uq_sdit_scan_identity (machine_serial, pin, scanned_at).
+            $filteredPins = [];
+            foreach ($parsed['records'] as $record) {
+                $scanDate = substr((string) $record['scanned_at'], 0, 10);
+                if (($filterStart !== '' && $scanDate < $filterStart)
+                    || ($filterEnd !== '' && $scanDate > $filterEnd)) {
+                    continue;
+                }
+                $filteredPins[(string) $record['pin']] = true;
+            }
+            $existingKeys = [];
+            if ($filteredPins !== []) {
+                $existingQuery = $db->table('sdit_attendance_logs')
+                    ->select('pin, scanned_at')
+                    ->where('machine_serial', self::MACHINE_SERIAL)
+                    ->whereIn('pin', array_keys($filteredPins));
+                if ($filterStart !== '') $existingQuery->where('scanned_at >=', $filterStart . ' 00:00:00');
+                if ($filterEnd !== '') $existingQuery->where('scanned_at <=', $filterEnd . ' 23:59:59');
+                foreach ($existingQuery->get()->getResultArray() as $existingScan) {
+                    $existingKeys[(string) $existingScan['pin'] . '|' . (string) $existingScan['scanned_at']] = true;
+                }
+            }
+
             foreach ($parsed['records'] as $record) {
                 $scanDate = substr((string) $record['scanned_at'], 0, 10);
                 if (($filterStart !== '' && $scanDate < $filterStart)
@@ -181,7 +207,8 @@ class Sdit extends BaseController
                     continue;
                 }
                 $key = $record['pin'] . '|' . $record['scanned_at'];
-                if (isset($seen[$key])) {
+                if (isset($seen[$key]) || isset($existingKeys[$key])) {
+                    $duplicateCount++;
                     continue;
                 }
                 $seen[$key] = true;
@@ -222,6 +249,7 @@ class Sdit extends BaseController
             $db->table('sdit_import_batches')->where('id', $batchId)->update([
                 'valid_rows' => count($validRows),
                 'invalid_rows' => count($invalidRows),
+                'duplicate_rows' => (int) $parsed['duplicates'] + $duplicateCount,
                 'status' => 'completed',
             ]);
             if ($db->transStatus() === false) {
@@ -231,7 +259,7 @@ class Sdit extends BaseController
 
             @unlink($path);
             session()->remove('sdit_bin_preview');
-            return redirect()->to('/sdit/scan')->with('success', 'Impor BIN SDIT berhasil. ' . count($validRows) . ' scan valid dan ' . count($invalidRows) . ' scan waktu tidak valid disimpan. Duplikat di dalam file dilewati.');
+            return redirect()->to('/sdit/scan')->with('success', 'Impor BIN SDIT berhasil. ' . count($validRows) . ' scan valid dan ' . count($invalidRows) . ' scan waktu tidak valid disimpan. ' . $duplicateCount . ' scan yang sudah ada di database dilewati.');
         } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', 'SDIT BIN import failed: ' . $e->getMessage());
