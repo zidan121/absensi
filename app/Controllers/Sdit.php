@@ -219,7 +219,11 @@ class Sdit extends BaseController
                 $db->table('sdit_invalid_scans')->insertBatch($chunk);
             }
 
-            $db->table('sdit_import_batches')->where('id', $batchId)->update(['status' => 'completed']);
+            $db->table('sdit_import_batches')->where('id', $batchId)->update([
+                'valid_rows' => count($validRows),
+                'invalid_rows' => count($invalidRows),
+                'status' => 'completed',
+            ]);
             if ($db->transStatus() === false) {
                 throw new \RuntimeException('Database menolak sebagian data impor.');
             }
